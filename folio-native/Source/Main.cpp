@@ -63,16 +63,26 @@ public:
         startTimer (300);
     }
 
+    /* A first load can race the server pm2 is still starting (the Court's
+       DAW widget opens the window cold): try again a few times, a second
+       apart, before saying so. */
     bool pageLoadHadNetworkError (const String& error) override
     {
+        if (isLocalFolio() && retries < 10)
+        {
+            ++retries;
+            Timer::callAfterDelay (1000, [safe = Component::SafePointer<FolioView> (this)] { if (safe != nullptr) safe->open(); });
+            return false;
+        }
         notice ("The folio server is not answering.",
                 "Choose Rack &rarr; Reload page to start it again. Your music is safe.", error);
         return false;
     }
+    void pageFinishedLoading (const String& u) override { if (u.startsWith ("http")) retries = 0; }
 
     void newWindowAttemptingToLoad (const String& newUrl) override { URL (newUrl).launchInDefaultBrowser(); }
 
-    void reload() { open(); }
+    void reload() { retries = 0; open(); }
     void navigate (const String& newUrl) { url = newUrl; open(); }
 
 private:
@@ -109,10 +119,15 @@ private:
             "<div style=\"max-width:32em\"><p><b>" + title + "</b></p><p>" + body + "</p>"
             + (detail.isNotEmpty() ? "<p style=\"opacity:.6;font-size:14px\">" + detail + "</p>" : String())
             + "</div>";
-        goToURL ("data:text/html;charset=utf-8," + URL::addEscapeChars (html, false));
+        /* a file, not a data: URL: WebView2 leaves a data: page blank (black), and the window looked hung */
+        const auto page = appData().getChildFile ("notice.html");
+        appData().createDirectory();
+        page.replaceWithText (html);
+        goToURL (URL (page).toString (false));
     }
 
     int waitedMs = 0;
+    int retries = 0;
     static Options options (Rack& rack)
     {
         return Options{}
