@@ -2,7 +2,7 @@ module.exports = {
   apps: [
     {
       name: 'folio-dev',
-      cwd: 'E:/experiments/daw',
+      cwd: __dirname,
       script: 'node',
       args: 'server.mjs',
       autorestart: true,
