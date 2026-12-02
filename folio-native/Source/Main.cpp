@@ -78,7 +78,14 @@ public:
                 "Choose Rack &rarr; Reload page to start it again. Your music is safe.", error);
         return false;
     }
-    void pageFinishedLoading (const String& u) override { if (u.startsWith ("http")) retries = 0; }
+    void pageFinishedLoading (const String& u) override
+    {
+        if (u.startsWith ("http")) retries = 0;
+        if (auto f = std::exchange (onFirstPage, nullptr)) f();
+    }
+
+    /* Called once, when the first page (the folio, or a notice) has drawn: the window fades in then. */
+    std::function<void()> onFirstPage;
 
     void newWindowAttemptingToLoad (const String& newUrl) override { URL (newUrl).launchInDefaultBrowser(); }
 
@@ -152,7 +159,7 @@ private:
 };
 
 //==============================================================================
-class MainWindow : public DocumentWindow, private MenuBarModel
+class MainWindow : public DocumentWindow, private MenuBarModel, private Timer
 {
 public:
     MainWindow (Rack& r, const String& url)
@@ -165,7 +172,28 @@ public:
         setResizable (true, false);
         if (! restoreWindowStateFromString (appData().getChildFile ("window.txt").loadFileAsString()))
             centreWithSize (1400, 900);
+        /* The opening (the user 03/12, from the Court's DAW widget: "the folio window has a nice transition"):
+           the window stays clear until its first page has drawn, then fades in over a breath, never a black
+           frame. A page that never answers still shows the window after a few seconds. */
+        setAlpha (0.0f);
         setVisible (true);
+        view->onFirstPage = [this] { fadeIn(); };
+        Timer::callAfterDelay (6000, [safe = Component::SafePointer<MainWindow> (this)] { if (safe != nullptr) safe->fadeIn(); });
+    }
+
+    void fadeIn()
+    {
+        if (fadeStart != 0) return;
+        fadeStart = Time::getMillisecondCounter();
+        startTimerHz (60);
+    }
+
+    void timerCallback() override
+    {
+        const auto t = jlimit (0.0, 1.0, (Time::getMillisecondCounter() - fadeStart) / 420.0);
+        const auto eased = 1.0 - std::pow (1.0 - t, 3.0);            /* ease-out */
+        setAlpha ((float) eased);
+        if (t >= 1.0) { stopTimer(); setAlpha (1.0f); toFront (true); }
     }
 
     ~MainWindow() override
@@ -240,6 +268,7 @@ private:
 
     Rack& rack;
     FolioView* view = nullptr;
+    uint32 fadeStart = 0;
     std::map<AudioPluginInstance*, std::unique_ptr<PluginWindow>> editors;
 };
 
