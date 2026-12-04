@@ -124,7 +124,8 @@ propose reviving one. The truth about bindings is `js/entry.js`.
   `CHORD_LANE`, and inherits the holds arithmetic whole because state.js
   asks only whether something is written at a step) · `blocks.js` (**the
   blocks, 2026-10-09**: the loop played N times, each pass a block with
-  per-voice modifiers — octave, rack seat, tacet — computed at play time,
+  per-voice modifiers — octave, semitone transpose `tr`, marked-note
+  transpose `mtr`, a per-block `floor` the marked notes follow, rack seat, tacet — computed at play time,
   never written into the notes; F4 opens the strip under the roll, WASD
   edits; keyboard-first by player call, pad home not yet agreed) · `quiz.js` (the
   up-or-down ear quiz: the TOOLS rail

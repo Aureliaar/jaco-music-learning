@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Block editor options</title>
+<style>
+:root{
+  --ground:#EAE0CC; --paper:#F1E9D8; --ink:#3B2F1E; --faded:#A99C82; --rule:#C9BCA0;
+  --gilt:#9C7A28; --wash:#E0D2B4; --mark:#A8452A; --blue:#3E6A8A; --green:#4E7A3A;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+}
+@media (max-width:520px){ .grid{grid-template-columns:1fr} }
+@media (prefers-color-scheme: dark){
+  :root{ --ground:#221C14; --paper:#2B241A; --ink:#EDE5D2; --faded:#9A8E76; --rule:#4A4033;
+    --gilt:#D9BA6E; --wash:#3A3124; --mark:#D2775A; --blue:#7FA8C6; --green:#93B97E; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--serif);line-height:1.45}
+main{max-width:1120px;margin:0 auto;padding:28px 16px 60px}
+h1{font-weight:400;letter-spacing:.25em;text-align:center;font-size:1.7rem;margin:0}
+.sub{text-align:center;color:var(--faded);margin:.3rem 0 1.6rem}
+h2{font-variant:small-caps;letter-spacing:.14em;font-weight:400;font-size:1.05rem;color:var(--gilt);
+  border-bottom:1px solid var(--rule);padding-bottom:.3rem;margin:2.4rem 0 1rem}
+.example{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:12px 16px;
+  margin:0 auto 1rem;max-width:720px;text-align:center}
+.example code{font-family:var(--serif);font-size:1.15rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(460px,1fr));gap:16px}
+.card{background:var(--paper);border:1px solid var(--rule);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column}
+.card h3{margin:0 0 .15rem;font-weight:400;font-size:1.15rem}
+.card h3 b{color:var(--gilt);font-weight:400;margin-right:.4rem}
+.tag{font-size:.78rem;color:var(--faded);font-variant:small-caps;letter-spacing:.1em}
+svg{display:block;width:100%;height:auto;margin:.6rem 0 .4rem}
+.card p{margin:.35rem 0;font-size:.95rem}
+.k{font-size:.88rem;color:var(--faded)}
+.k b{color:var(--ink);font-weight:400}
+.pro,.con{font-size:.9rem;margin:.2rem 0}
+.pro::before{content:"+ ";color:var(--green)} .con::before{content:"− ";color:var(--mark)}
+.pick{border:2px solid var(--gilt)}
+.rec{background:var(--paper);border:2px solid var(--gilt);border-radius:12px;padding:14px 18px}
+.rec p{margin:.4rem 0}
+.foot{color:var(--faded);font-size:.9rem;text-align:center;margin-top:2rem}
+</style>
+</head>
+<body>
+<main>
+<h1>BLOCK EDITOR</h1>
+<p class="sub">options for writing “the same thing, four times, with a change each time”</p>
+
+<div class="example">
+  The example every mockup draws: <code>riff × 4 · the head follows the floor: 0 −2 −4 −5</code><br>
+  <span class="k">gilt = the notes that change · grey = the notes that stay · numbers are semitones</span>
+</div>
+
+<h2>I · What the editor is</h2>
+<div class="grid">
+  <div class="card">
+    <h3><b>A</b>Cards and a floor line</h3>
+    <span class="tag">today’s strip, plus one row</span>
+    <svg id="mA" viewBox="0 0 340 182"></svg>
+    <p>The cards stay as they are. Under them runs <b>one line</b>: a number per pass, drawn as a staircase. Each voice, or its marked notes, is set to <i>follows the floor</i>, so you never type matching numbers twice.</p>
+    <p class="pro">Smallest change; the chapter you have keeps working</p>
+    <p class="pro">The 0 −2 −4 −5 is visible as one shape</p>
+    <p class="con">One line only: a second independent change needs a second line</p>
+    <p class="k">pad: ←→ passes · ↑↓ the floor at this pass · ○ same as previous pass</p>
+  </div>
+
+  <div class="card">
+    <h3><b>B</b>Stacked passes</h3>
+    <span class="tag">rows are passes, what stays fades</span>
+    <svg id="mB" viewBox="0 0 340 170"></svg>
+    <p>Every pass is a row, lined up step by step. Columns that are identical on every row fade out, so <b>only the change stands out</b>. You edit a pass by editing its row; the riff is still written once.</p>
+    <p class="pro">Shows exactly what your ear separates: what stays, what moves</p>
+    <p class="pro">Catches mistakes (a note that moved and shouldn’t have)</p>
+    <p class="con">Tall: 8 passes is 8 rows; better as a view than as the editor</p>
+    <p class="k">pad: ↑↓ passes · ←→ steps · △✕ move this note in this pass only</p>
+  </div>
+
+  <div class="card">
+    <h3><b>C</b>Arranger with named modifiers</h3>
+    <span class="tag">the 2nd-order editor you described</span>
+    <svg id="mC" viewBox="0 0 340 170"></svg>
+    <p>Rows are parts, each placing a pattern over time. Each placement carries a <b>named modifier</b> chip. You define <i>K = head −2</i> once; change K and every place using it changes. “Meanwhile, on another row…” is just another row.</p>
+    <p class="pro">Several patterns, several rows, real song form</p>
+    <p class="pro">Bass and head share one K: the link is stated, not typed twice</p>
+    <p class="con">Biggest build; Folio becomes a song editor, not one loop</p>
+    <p class="k">pad: L1 R1 rows · ←→ placements · ✕ place · ○ same modifier again · △ pick modifier</p>
+  </div>
+
+  <div class="card">
+    <h3><b>D</b>The riff, with change lanes</h3>
+    <span class="tag">“riff × 4” written literally</span>
+    <svg id="mD" viewBox="0 0 340 170"></svg>
+    <p>The riff is drawn once, big. Under it, <b>lanes</b>: each lane is one change (what it moves, by how much on each pass). Head: 0 −2 −4 −5. Bass: <i>same as head</i>. It reads like the sentence in your head.</p>
+    <p class="pro">Closest to “riff × 4, head follows the floor”</p>
+    <p class="pro">Grows into C later: a lane is a named modifier</p>
+    <p class="con">Lanes are abstract until you hear them; needs the stacked view (B) as a check</p>
+    <p class="k">pad: ↑↓ lanes · ←→ passes · d-pad on a cell sets its value · ○ copy along</p>
+  </div>
+</div>
+
+<h2>II · Marking the notes that change</h2>
+<div class="grid">
+  <div class="card">
+    <h3><b>1</b>Mark the notes</h3>
+    <span class="tag">what’s built now (F in the roll)</span>
+    <svg id="m1" viewBox="0 0 340 120"></svg>
+    <p>Each note is marked or not. Marked notes take the change.</p>
+    <p class="pro">Exact; already works</p>
+    <p class="con">One group only. Rewrite a note and you have to re-mark it</p>
+    <p class="k">pad: ○ with a trigger held toggles the mark</p>
+  </div>
+
+  <div class="card">
+    <h3><b>2</b>Mark a stretch of time</h3>
+    <span class="tag">“steps 1–2 are the head”</span>
+    <svg id="m2" viewBox="0 0 340 120"></svg>
+    <p>You mark a <b>span of steps</b>, not notes. Whatever you write inside it changes, so you can rewrite the head freely and it keeps moving.</p>
+    <p class="pro">Matches how you think of it: “the start of the bar”</p>
+    <p class="pro">On the pad it’s the same gesture as a note’s edges (L2 start, R2 end)</p>
+    <p class="con">Can’t pick one of two notes on the same step (rare)</p>
+    <p class="k">pad: on the band: L2 + ←→ its start · R2 + ←→ its end</p>
+  </div>
+
+  <div class="card">
+    <h3><b>3</b>Named groups</h3>
+    <span class="tag">head, tail, … each its own colour</span>
+    <svg id="m3" viewBox="0 0 340 120"></svg>
+    <p>Marks have <b>names and colours</b>: head (gilt), tail (blue). Each change targets a group: K moves <i>head</i>, Z moves <i>tail</i>. Needed once two parts change independently.</p>
+    <p class="pro">Pairs with C/D: modifiers point at groups</p>
+    <p class="con">One more thing to name; overkill for a single moving head</p>
+    <p class="k">pad: ○ + trigger cycles the note through none → head → tail</p>
+  </div>
+
+  <div class="card">
+    <h3><b>4</b>By rule</h3>
+    <span class="tag">“the notes on home”, “the first two”</span>
+    <svg id="m4" viewBox="0 0 340 120"></svg>
+    <p>The group is a <b>rule</b>, and matching notes light up: <i>notes on the home pitch</i>, <i>notes before the leap</i>, <i>the lowest note</i>. Nothing to maintain while you rewrite.</p>
+    <p class="pro">Musically meaningful; survives any rewrite</p>
+    <p class="con">Rules surprise you (a new home note joins the head silently)</p>
+    <p class="k">pad: ←→ turns through a short ring of rules</p>
+  </div>
+</div>
+
+<h2>My pick</h2>
+<div class="rec">
+  <p><b>D now, growing into C</b>, with <b>B as the check view</b>; marking by <b>2 (a stretch of time)</b>, named as in <b>3</b> when there are two.</p>
+  <p>D is your sentence written down: the riff once, “× 4”, and one lane that says what the head does. A lane is already a named modifier, so when you want “meanwhile, on another row”, rows of D become the arranger (C) without throwing anything away. Marking a span instead of notes means you can keep rewriting the head while it keeps moving, and on the pad it reuses the note-edge gesture you already know.</p>
+  <p class="k">Tell me letters (e.g. “D + 2”, or “A, but with B as a view”) and I’ll write the brief for that one.</p>
+</div>
+
+<p class="foot">folio · briefs/block-editor-options.html · 2026-12-03</p>
+</main>
+
+<script>
+/* the riff contour, in semitones above the head: [step, pitch, length] */
+var RIFF = [[0,0,1],[1,0,1],[2,12,2],[4,7,3],[7,6,2],[9,5,2],[11,3,2],[13,0,1],[14,3,1],[15,5,1]];
+var FLOOR = [0,-2,-4,-5];
+var NS = "http://www.w3.org/2000/svg";
+function css(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function el(svg, tag, a, text){
+  var e = document.createElementNS(NS, tag);
+  for (var k in a) e.setAttribute(k, a[k]);
+  if (text != null) e.textContent = text;
+  svg.appendChild(e); return e;
+}
+function txt(svg, x, y, s, o){
+  o = o || {};
+  return el(svg, "text", {x:x, y:y, "font-size":o.size||10, fill:o.fill||css("--faded"),
+    "text-anchor":o.anchor||"start", "font-family":"Georgia,serif"}, s);
+}
+/* draw the riff in a box: x,y,w,h; shift(i) gives a semitone shift for note i; col(i) its colour */
+function riff(svg, x, y, w, h, shift, col, op){
+  var sw = w/16, ph = h/22;
+  RIFF.forEach(function(n, i){
+    var p = n[1] + (shift ? shift(i) : 0);
+    el(svg, "rect", {x:x + n[0]*sw + 0.5, y:y + h - (p+6)*ph - ph, width:Math.max(n[2]*sw - 1.5, 2),
+      height:Math.max(ph*1.4, 2.2), rx:1, fill:col(i), opacity:op ? op(i) : 1});
+  });
+}
+var head = function(i){ return i < 2; };
+
+/* A: cards + floor line */
+(function(){
+  var s = document.getElementById("mA");
+  FLOOR.forEach(function(f, b){
+    var x = 8 + b*82;
+    el(s, "rect", {x:x, y:8, width:74, height:78, rx:7, fill:"none", stroke:b===1?css("--gilt"):css("--rule")});
+    riff(s, x+5, 14, 64, 50, function(i){ return head(i) ? f : 0; },
+      function(i){ return head(i) ? css("--gilt") : css("--faded"); });
+    txt(s, x+37, 79, "pass " + (b+1), {anchor:"middle"});
+  });
+  txt(s, 8, 108, "FLOOR", {size:9, fill:css("--gilt")});
+  var pts = [];
+  FLOOR.forEach(function(f, b){
+    var x0 = 8 + b*82, yv = 120 - f*5;
+    pts.push((x0) + "," + yv, (x0+74) + "," + yv);
+    el(s, "circle", {cx:x0+37, cy:yv, r:3.2, fill:css("--gilt")});
+    txt(s, x0+37, yv+15, f === 0 ? "0" : "−" + (-f), {anchor:"middle", fill:css("--ink")});
+  });
+  el(s, "polyline", {points:pts.join(" "), fill:"none", stroke:css("--gilt"), "stroke-width":1.6});
+  txt(s, 8, 178, "lead head ⟵ follows floor      bass ⟵ follows floor", {size:9.5, fill:css("--ink")});
+})();
+
+/* B: stacked passes */
+(function(){
+  var s = document.getElementById("mB");
+  var x = 52, w = 280, sw = w/16;
+  el(s, "rect", {x:x + 2*sw, y:4, width:14*sw, height:162, fill:css("--wash"), opacity:.5, rx:4});
+  txt(s, x + 9*sw, 14, "same on every pass", {anchor:"middle", size:9});
+  el(s, "rect", {x:x, y:4, width:2*sw, height:162, fill:"none", stroke:css("--gilt"), rx:4});
+  FLOOR.forEach(function(f, b){
+    var y = 20 + b*37;
+    txt(s, 4, y+22, "pass " + (b+1), {fill:css("--ink")});
+    riff(s, x, y, w, 30, function(i){ return head(i) ? f : 0; },
+      function(i){ return head(i) ? css("--gilt") : css("--faded"); },
+      function(i){ return head(i) ? 1 : (b === 0 ? .8 : .28); });
+    txt(s, x + sw, y+36, f === 0 ? "0" : "−"+(-f), {anchor:"middle", size:9, fill:css("--gilt")});
+  });
+})();
+
+/* C: arranger */
+(function(){
+  var s = document.getElementById("mC");
+  var rows = [["lead", ["", "K", "K2", "K3"], "riff"], ["bass", ["", "K", "K2", "K3"], "pulse"], ["drums", [null, null, "", ""], "beat"]];
+  rows.forEach(function(r, ri){
+    var y = 10 + ri*40;
+    txt(s, 4, y+19, r[0], {fill:css("--ink")});
+    r[1].forEach(function(m, b){
+      var x = 48 + b*62;
+      if (m === null){ el(s, "rect", {x:x, y:y, width:58, height:30, rx:5, fill:"none", stroke:css("--rule"), "stroke-dasharray":"3 3"}); return; }
+      el(s, "rect", {x:x, y:y, width:58, height:30, rx:5, fill:css("--wash"), stroke:css("--rule")});
+      txt(s, x+5, y+12, r[2], {size:8.5});
+      if (m){
+        el(s, "rect", {x:x+30, y:y+15, width:24, height:12, rx:6, fill:css("--gilt")});
+        txt(s, x+42, y+24, m, {anchor:"middle", size:8.5, fill:css("--paper")});
+      }
+    });
+  });
+  el(s, "line", {x1:4, y1:132, x2:336, y2:132, stroke:css("--rule")});
+  txt(s, 4, 148, "K  = head −2      K2 = head −4      K3 = head −5", {size:9.5, fill:css("--ink")});
+  txt(s, 4, 162, "modifiers: defined once, used on any row", {size:9});
+})();
+
+/* D: riff + change lanes */
+(function(){
+  var s = document.getElementById("mD");
+  el(s, "rect", {x:60, y:4, width:276, height:66, rx:6, fill:"none", stroke:css("--rule")});
+  riff(s, 64, 8, 268, 58, null, function(i){ return head(i) ? css("--gilt") : css("--faded"); });
+  txt(s, 4, 32, "riff", {fill:css("--ink"), size:12});
+  txt(s, 4, 48, "× 4", {fill:css("--gilt"), size:14});
+  var lanes = [["head", FLOOR.map(function(f){ return f; }), css("--gilt")], ["bass", null, css("--ink")]];
+  lanes.forEach(function(l, li){
+    var y = 86 + li*36;
+    txt(s, 4, y+15, l[0], {fill:css("--ink")});
+    for (var b = 0; b < 4; b++){
+      var x = 60 + b*69;
+      el(s, "rect", {x:x, y:y, width:65, height:24, rx:4, fill:css("--wash"), stroke:css("--rule")});
+      if (l[1]) txt(s, x+32, y+16, l[1][b] === 0 ? "0" : "−" + (-l[1][b]), {anchor:"middle", fill:l[2], size:11});
+    }
+    if (!l[1]) txt(s, 198, y+16, "same as head", {anchor:"middle", fill:css("--ink"), size:10.5});
+  });
+  txt(s, 60, 164, "+ add a lane", {size:9});
+})();
+
+/* marking mockups: draw one riff and highlight */
+function markBox(id, draw){
+  var s = document.getElementById(id);
+  draw(s);
+}
+markBox("m1", function(s){
+  riff(s, 20, 10, 300, 90, null, function(){ return css("--faded"); });
+  [0,1].forEach(function(st){
+    el(s, "rect", {x:20 + st*300/16 - 1, y:10 + 90 - 6*90/22 - 90/22 - 3, width:300/16 + 0.5, height:9, rx:2,
+      fill:"none", stroke:css("--gilt"), "stroke-width":2});
+  });
+  txt(s, 20, 114, "two notes outlined: these move", {size:9.5, fill:css("--ink")});
+});
+markBox("m2", function(s){
+  el(s, "rect", {x:20, y:6, width:2*300/16, height:98, fill:css("--gilt"), opacity:.18});
+  el(s, "line", {x1:20, y1:6, x2:20, y2:104, stroke:css("--gilt"), "stroke-width":2});
+  el(s, "line", {x1:20+2*300/16, y1:6, x2:20+2*300/16, y2:104, stroke:css("--gilt"), "stroke-width":2});
+  riff(s, 20, 10, 300, 90, null, function(i){ return head(i) ? css("--gilt") : css("--faded"); });
+  txt(s, 20 + 300/16, 116, "head", {anchor:"middle", size:9.5, fill:css("--gilt")});
+  txt(s, 80, 116, "anything written in the band moves", {size:9.5, fill:css("--ink")});
+});
+markBox("m3", function(s){
+  riff(s, 20, 10, 300, 90, null, function(i){ return head(i) ? css("--gilt") : (i >= 7 ? css("--blue") : css("--faded")); });
+  txt(s, 20, 114, "head", {size:9.5, fill:css("--gilt")});
+  txt(s, 60, 114, "tail", {size:9.5, fill:css("--blue")});
+  txt(s, 100, 114, "K → head    Z → tail", {size:9.5, fill:css("--ink")});
+});
+markBox("m4", function(s){
+  riff(s, 20, 10, 300, 90, null, function(i){ return RIFF[i][1] === 0 ? css("--gilt") : css("--faded"); });
+  el(s, "rect", {x:200, y:4, width:130, height:18, rx:9, fill:css("--wash"), stroke:css("--gilt")});
+  txt(s, 265, 16, "◂ notes on home ▸", {anchor:"middle", size:9.5, fill:css("--ink")});
+  txt(s, 20, 114, "rule picks 3 notes: the head, and the low note at the end", {size:9.5, fill:css("--ink")});
+});
+</script>
+</body>
+</html>

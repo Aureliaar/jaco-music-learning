@@ -300,3 +300,17 @@ assigned to composition. The diagnostic workflow now has teeth: hold the
 notes fixed, audition materially better sources at matched loudness, then ask
 which unease survives. What disappears belonged to rendering or mix; what
 survives is finally worth testing as writing.
+
+**2026-12-03 · the form is obvious; the surface isn't.** While writing a
+famous intro from memory, the player was sure of its form: *"the same thing
+repeats 4 times, with a modifier every time"*. The first draft still got three
+surface details wrong without hearing them:
+- the octave leap went down instead of up;
+- a chromatic slide was flattened into the scale;
+- the whole tail sat one sixteenth early after a held note.
+
+The verdict was "technically correct… still can't quite get it". Each fix moved
+it "closer". Fixing the hold changed which notes were wrong instead of curing
+it, and the player said *"not sure I made it better"*. Reading: same-vs-different
+and form recognition are strong. A wrong sixteenth or the direction of a leap
+registers only as unease, never as a named error.

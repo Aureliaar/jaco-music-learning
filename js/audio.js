@@ -512,7 +512,7 @@ function scheduler(){
          comes round, which is what ringing across the seam is. */
       if (n){
         var len = spanOf(doc, v, schedStep);
-        playNote(shiftNote(n, bm.oct || 0), nextStepTime, dur * len, v, len > 1, bm.seat);
+        playNote(shiftSemis(n, blockShift(bm, v, schedStep, arr ? blockFloor(schedBlock) : 0)), nextStepTime, dur * len, v, len > 1, bm.seat);
       }
     }
     /* and the chord lane, which is one cell and several pitches: what those
@@ -522,7 +522,7 @@ function scheduler(){
     if (audible(CHORD_LANE) && !bm.off && chordAt(doc, schedStep)){
       var ps = chordVoicings(doc)[schedStep], clen = spanOf(doc, CHORD_LANE, schedStep);
       for (var ci = 0; ps && ci < ps.length; ci++)
-        playNote(nameOfMidi(Math.max(0, Math.min(127, ps[ci] + 12 * (bm.oct || 0)))),
+        playNote(nameOfMidi(Math.max(0, Math.min(127, ps[ci] + 12 * (bm.oct || 0) + (bm.tr || 0)))),
                  nextStepTime, dur * clen, CHORD_LANE, clen > 1, bm.seat);
     }
     queue.push({ step: schedStep, time: nextStepTime + midiVisualDelay(),

@@ -201,6 +201,10 @@ function normDrill(o){
        before there were tabs says by saying nothing. */
     lesson: (typeof o.lesson === "number" && isFinite(o.lesson) &&
              o.lesson >= 1 && o.lesson <= 9) ? Math.round(o.lesson) : 0,
+    /* optional: a side chapter, a board of its own beside the lessons and
+       gated by none of them. Its name is its tab. */
+    chapter: (typeof o.chapter === "string" && o.chapter.trim())
+               ? o.chapter.trim().slice(0, 40) : "",
     pattern: o.pattern ? safeValidate(o.pattern) : null
   };
 }
@@ -539,6 +543,7 @@ function stateToJSON(){
     if (d.ghost) continue;
     var def = { id:d.id, name:d.name, summary:d.summary, teaches:d.teaches, pattern:d.pattern };
     if (d.lesson) def.lesson = d.lesson;      /* only where it was declared */
+    if (d.chapter) def.chapter = d.chapter;
     ds.push(def);
   }
   if (ds.length) out.drills = ds;
@@ -979,6 +984,7 @@ function questGroup(q){
   if (q.tool) return q.lesson;      /* a tool says which lesson it serves */
   if (!q.drill) return 1;
   var d = drillById(q.id), n = d ? lessonField(d) : 0;
+  if (d && d.chapter) return d.chapter;     /* a side chapter is its own tab */
   if (n) return n;
   if (Object.prototype.hasOwnProperty.call(LESSON_OF, q.id)) return LESSON_OF[q.id];
   if ((q.name || "").indexOf("⚔") >= 0) return newestLesson();
@@ -991,11 +997,14 @@ function tabList(){
     g = questGroup(ALL[i]);
     if (!seen[g]){ seen[g] = true; out.push(g); }
   }
-  out.sort(function(a, b){ return (a || 99) - (b || 99); });
+  /* the lessons in order, then the side chapters as they were delivered,
+     then the drills */
+  var rank = function(g){ return typeof g === "string" ? 50 : (g || 99); };
+  out.sort(function(a, b){ return rank(a) - rank(b); });
   if (!out.length) out.push(1);
   return out;
 }
-function tabLabel(g){ return g ? "L" + g : "drills"; }
+function tabLabel(g){ return typeof g === "string" ? g : g ? "L" + g : "drills"; }
 function currentTab(){
   var t = tabList();
   if (t.indexOf(activeTab) < 0) activeTab = t[0];

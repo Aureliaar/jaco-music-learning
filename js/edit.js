@@ -64,13 +64,15 @@ var MIRROR_SAY = "that note is bound to a mirrored span — it stays inside it";
    its written length, and its seal, at every site the step belongs to at
    once. A step nothing binds has one site — itself — so a page with no
    mirror on it writes exactly as it always wrote. */
-function putAt(v, i, name, len, lk){
-  var s = vsteps(v), h = vhold(v), l = vlock(v), sites = mirrorSites(doc, v, i), k, p;
+function putAt(v, i, name, len, lk, mk){
+  var s = vsteps(v), h = vhold(v), l = vlock(v), mm = vmark(v),
+      sites = mirrorSites(doc, v, i), k, p;
   for (k = 0; k < sites.length; k++){
     p = sites[k];
     s[p] = name || null;
     h[p] = name ? len : 1;
     l[p] = name ? (lk || null) : null;   /* nothing there to be sealed against */
+    mm[p] = (name && mk) ? 1 : null;     /* nor marked */
   }
 }
 /* and the length alone, the same way round: shared because it is written,
@@ -94,7 +96,7 @@ function setStep(i, v, len){
     if (lk.indexOf("l") >= 0 && want !== writtenLen(doc, voice, i))
       return refuse(SEAL_SAY.l);
   }
-  putAt(voice, i, v, want, vlock(voice)[i]);
+  putAt(voice, i, v, want, vlock(voice)[i], vmark(voice)[i]);
   renderNotes(); save();
   return true;
 }
@@ -114,10 +116,32 @@ function carryNote(v, i, j, len){
      at every one of its sites, so every one of them is asked */
   for (k = 0; k < dst.length; k++)
     if (s[dst[k]]) return refuse("step " + (dst[k] + 1) + " is taken");
-  var name = s[i], lk = vlock(v)[i];
+  var name = s[i], lk = vlock(v)[i], mk = vmark(v)[i];
   putAt(v, i, null);                 /* out of every site it stood in */
-  putAt(v, j, name, len, lk);        /* and into every site it is going to */
+  putAt(v, j, name, len, lk, mk);    /* and into every site it is going to */
   return true;
+}
+
+/* the mark (js/state.js says what one is): on or off the note sounding at
+   the cursor. It is not a seal and nothing guards it; a chord has none. */
+function toggleMark(all){
+  if (onChords()){ say("a chord carries no mark — mark the notes of a voice"); return; }
+  if (all){
+    var st = vsteps(voice), mv = vmark(voice), j, some = false;
+    for (j = 0; j < st.length; j++) if (st[j] && !mv[j]) some = true;
+    for (j = 0; j < st.length; j++) mv[j] = (st[j] && some) ? 1 : null;
+    renderNotes(); save();
+    say("the " + LANE_NAMES[voice] + (some ? " · every note follows the floor" : " · every note stays home"));
+    return;
+  }
+  var i = headAt(voice, cursor);
+  if (i === undefined || i === null || i < 0 || !vsteps(voice)[i]){
+    say("nothing to mark here — a mark goes on a note"); return;
+  }
+  var on = !vmark(voice)[i], sites = mirrorSites(doc, voice, i), k, mm = vmark(voice);
+  for (k = 0; k < sites.length; k++) mm[sites[k]] = on ? 1 : null;
+  renderNotes(); save();
+  say(stepText(voice, i) + " at step " + (i + 1) + (on ? " · marked: it follows the floor" : " · unmarked: it stays home"));
 }
 
 /* ================= the held note =================

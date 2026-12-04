@@ -20,6 +20,20 @@
      seat   which of the rack's instruments that voice plays in this block;
             absent is whatever the voice is playing anyway
      off    the voice is tacet for this block — it sits the pass out
+     tr     semitones up or down, −12 to 12: the whole voice moved, chromatically
+     mtr    semitones up or down, −12 to 12, for the MARKED notes only (the
+            mark, js/state.js): the part of a riff that moves while the rest
+            of it stays put. Added to tr and oct, never instead of them.
+
+   And one thing a block carries for every voice at once:
+
+     floor  semitones, −12 to 12: where this pass stands. The marked notes
+            of every voice are floor-relative and move with it; the rest are
+            home-relative and stay where they were written (player's call,
+            2026-12-04: "floor relative" and "home relative", the floor
+            drawn as one line under the cards). Added to the lane's own.
+
+     blocks: [ {}, { floor:-2 }, { floor:-4, lanes:[null, {oct:1}] } ]
 
    Read permissively, like the tones: junk in a lane is that lane played as
    written, and nothing a block says can cost the page a note, because the
@@ -38,6 +52,8 @@
 var BLOCK_FIELD = "blocks";
 var BLOCK_MAX = 64;
 var BLOCK_OCT = 3;
+var BLOCK_TR = 12;
+var BLOCK_FLOOR = 12;
 var BLOCK_START = 4;                 /* how many plain blocks a fresh strip opens with */
 
 var blocksEl = document.getElementById("blocks");
@@ -62,6 +78,12 @@ function readBlockLane(m){
   if (typeof n === "number" && isFinite(n) && n === Math.round(n) &&
       n >= 0 && n < 16) o.seat = n;
   if (m.off === true) o.off = true;
+  n = m.tr;
+  if (typeof n === "number" && isFinite(n) && n === Math.round(n) && n &&
+      Math.abs(n) <= BLOCK_TR) o.tr = n;
+  n = m.mtr;
+  if (typeof n === "number" && isFinite(n) && n === Math.round(n) && n &&
+      Math.abs(n) <= BLOCK_TR) o.mtr = n;
   for (n in o) return o;
   return null;
 }
@@ -73,9 +95,15 @@ function readBlocks(a){
     lanes = (b && typeof b === "object" && Array.isArray(b.lanes)) ? b.lanes : [];
     var blk = { lanes: [] };
     for (v = 0; v < LANES; v++) blk.lanes.push(readBlockLane(lanes[v]));
+    var fl = readFloor(b && b.floor);
+    if (fl) blk.floor = fl;
     out.push(blk);
   }
   return out;
+}
+function readFloor(n){
+  return (typeof n === "number" && isFinite(n) && n === Math.round(n) &&
+          Math.abs(n) <= BLOCK_FLOOR) ? n : 0;
 }
 /* out to the file: a plain block is {}, and a block's lanes stop at the last
    one that carries anything */
@@ -88,7 +116,10 @@ function blocksOut(a){
       lanes.push(m);
       if (m) last = v;
     }
-    out.push(last < 0 ? {} : { lanes: lanes.slice(0, last + 1) });
+    var o = last < 0 ? {} : { lanes: lanes.slice(0, last + 1) };
+    var fl = readFloor(a[i] && a[i].floor);
+    if (fl) o.floor = fl;
+    out.push(o);
   }
   return out;
 }
@@ -101,6 +132,11 @@ var PLAIN_LANE = {};
 function blockMod(b, v){
   var a = docBlocks(doc)[b];
   return (a && a.lanes && a.lanes[v]) || PLAIN_LANE;
+}
+/* where a block's floor stands: 0 where it says nothing */
+function blockFloor(b){
+  var a = docBlocks(doc)[b];
+  return a ? readFloor(a.floor) : 0;
 }
 /* the blocks are what play when the strip is up and there are some */
 function arrOn(){
@@ -117,12 +153,30 @@ function shiftNote(name, oct){
   return nameOfMidi(m);
 }
 
+/* how far a block moves the note struck at step i of voice v, in semitones:
+   a marked note is floor-relative and takes the block's floor (fl) as well */
+function blockShift(mod, v, i, fl){
+  var mk = markedAt(doc, v, i);
+  return 12 * (mod.oct || 0) + (mod.tr || 0) +
+         (mk ? (mod.mtr || 0) + (fl || 0) : 0);
+}
+/* a note name moved by semitones, kept inside what MIDI can say */
+function shiftSemis(name, n){
+  if (!n) return name;
+  var m = midiOf(name);
+  if (m === null) return name;
+  m += n;
+  while (m > 127) m -= 12;
+  while (m < 0) m += 12;
+  return nameOfMidi(m);
+}
+
 /* ================= the music a block makes ================= */
 /* every note one pass of the loop sounds, with this block's modifiers on it:
    {v, at, len, midi}. The ring is cut at the seam for the drawing — what
    runs over into the next pass is that pass's business. */
 function blockNotes(b){
-  var out = [], loop = doc.loop || pageLen(), v, i, s, m, len, mod, ps, k;
+  var out = [], loop = doc.loop || pageLen(), v, i, s, m, len, mod, ps, k, fl = blockFloor(b);
   for (v = 0; v < VOICES; v++){
     mod = blockMod(b, v);
     if (mod.off) continue;
@@ -130,10 +184,10 @@ function blockNotes(b){
     if (!s) continue;
     for (i = 0; i < loop; i++){
       if (!s[i]) continue;
-      m = midiOf(shiftNote(s[i], mod.oct || 0));
+      m = midiOf(shiftSemis(s[i], blockShift(mod, v, i, fl)));
       if (m === null) continue;
       len = Math.min(spanOf(doc, v, i), loop - i);
-      out.push({ v: v, at: i, len: len, midi: m });
+      out.push({ v: v, at: i, len: len, midi: m, mk: markedAt(doc, v, i) });
     }
   }
   mod = blockMod(b, CHORD_LANE);
@@ -143,7 +197,8 @@ function blockNotes(b){
       if (!chordAt(doc, i) || !ps[i]) continue;
       len = Math.min(spanOf(doc, CHORD_LANE, i), loop - i);
       for (k = 0; k < ps[i].length; k++)
-        out.push({ v: CHORD_LANE, at: i, len: len, midi: ps[i][k] + 12 * (mod.oct || 0) });
+        out.push({ v: CHORD_LANE, at: i, len: len,
+                   midi: ps[i][k] + 12 * (mod.oct || 0) + (mod.tr || 0) });
     }
   }
   return out;
@@ -155,10 +210,13 @@ function seatName(v, seat){
   for (i = 0; i < s.length; i++) if (s[i].seat === seat) return s[i].name;
   return "instrument " + (seat + 1);
 }
+function signed(n){ return (n > 0 ? "+" : "−") + Math.abs(n); }
 function modWords(v, m){
   var w = [];
   if (m.off) return "tacet";
   if (m.oct) w.push("octave " + (m.oct > 0 ? "+" : "−") + Math.abs(m.oct));
+  if (m.tr) w.push("moved " + signed(m.tr));
+  if (m.mtr) w.push("marked " + signed(m.mtr));
   if (typeof m.seat === "number") w.push(seatName(v, m.seat));
   return w.length ? w.join(" · ") : "as written";
 }
@@ -166,7 +224,9 @@ function modWords(v, m){
 /* ================= drawing ================= */
 var SVGNS = "http://www.w3.org/2000/svg";
 var BLOCK_LEGEND =
-  "A D the block · W S the voice · Q E octave (shift: every voice) · " +
+  "A D the block · W S the voice · U J the floor: the notes marked with F in the roll follow it · " +
+  "Q E octave (shift: every voice) · " +
+  "T G a semitone, the whole voice · Y H a semitone, the marked notes · " +
   "R F instrument · X tacet · Z as written (shift: the block) · " +
   "C copy · shift A D move it · ⌫ remove · space play from here · F4 or esc back";
 
@@ -204,6 +264,10 @@ function renderBlocks(){
     hn.textContent = LANE_NAMES[k];
     head.appendChild(hn);
   }
+  var fh = document.createElement("div");
+  fh.className = "bln bfloorname";
+  fh.textContent = "floor";
+  head.appendChild(fh);
   browEl.appendChild(head);
 
   /* the row shows whole cards only, as many as it has room for, and the
@@ -228,7 +292,7 @@ function renderBlocks(){
       r.setAttribute("width", Math.max(0.3, n.len - 0.16));
       r.setAttribute("y", hi - n.midi + 0.5 - thick / 2);
       r.setAttribute("height", thick);
-      r.setAttribute("class", "bn bn" + n.v +
+      r.setAttribute("class", "bn bn" + n.v + (n.mk ? " mk" : "") +
         (b === bsel && n.v === blane ? " lit" : ""));
       svg.appendChild(r);
     }
@@ -241,13 +305,63 @@ function renderBlocks(){
       ln.textContent = modWords(k, m);
       card.appendChild(ln);
     }
+    var fr = document.createElement("div");
+    var fv = blockFloor(b);
+    fr.className = "bfloor" + (fv ? "" : " plain");
+    fr.setAttribute("data-floor", String(fv));
+    fr.textContent = fv ? signed(fv) : "0";
+    card.appendChild(fr);
     card.addEventListener("click", (function(i){
       return function(){ bsel = i; renderBlocks(); };
     })(b));
     browEl.appendChild(card);
   }
+  drawFloorLine();
   blegendEl.textContent = (last - first < bl.length
     ? "blocks " + (first + 1) + "–" + last + " of " + bl.length + " · " : "") + BLOCK_LEGEND;
+}
+/* the floor as one line across the cards: a level in each card's floor row,
+   joined to the next card's level across the gap, so 0 −2 −4 −5 is seen as
+   the one staircase it is rather than read off four labels */
+var FLOOR_TEXT = 16;                 /* px: the number's line at the top of the floor row */
+function drawFloorLine(){
+  var rows = browEl.querySelectorAll(".bfloor"), i, lo = 0, hi = 0, f, pts = [];
+  if (!rows.length) return;
+  for (i = 0; i < rows.length; i++){
+    f = +rows[i].getAttribute("data-floor");
+    if (f < lo) lo = f; if (f > hi) hi = f;
+  }
+  var base = browEl.getBoundingClientRect();
+  var svg = document.createElementNS(SVGNS, "svg");
+  svg.setAttribute("class", "bfloorline");
+  svg.setAttribute("width", browEl.clientWidth);
+  svg.setAttribute("height", browEl.clientHeight);
+  for (i = 0; i < rows.length; i++){
+    var r = rows[i].getBoundingClientRect();
+    f = +rows[i].getAttribute("data-floor");
+    /* the number sits in the top of the row, the line under it, across the
+       whole card, so the steps fall in the gaps between the cards */
+    var top = r.top + FLOOR_TEXT, h = r.height - FLOOR_TEXT;
+    var y = (hi === lo) ? top + h / 2 : top + 3 + (hi - f) / (hi - lo) * (h - 6);
+    y -= base.top;
+    pts.push((r.left - base.left + 2) + "," + y, (r.right - base.left - 2) + "," + y);
+  }
+  var pl = document.createElementNS(SVGNS, "polyline");
+  pl.setAttribute("points", pts.join(" "));
+  svg.appendChild(pl);
+  browEl.appendChild(svg);
+}
+/* the floor of this block, a semitone at a time: it moves every voice's
+   marked notes, and only those */
+function blockFloorStep(d){
+  var bl = docBlocks(doc)[bsel];
+  if (!bl) return;
+  var n = Math.max(-BLOCK_FLOOR, Math.min(BLOCK_FLOOR, readFloor(bl.floor) + d));
+  if (n) bl.floor = n; else delete bl.floor;
+  var any = false, v;
+  for (v = 0; v < VOICES; v++) if (anyMarked(v)) any = true;
+  blockChanged("block " + (bsel + 1) + " · floor " + (n ? signed(n) : "0") +
+    (any ? "" : " · nothing is marked yet: F in the roll marks a note to follow the floor"));
 }
 /* how many cards stand in the row beside the voices' names */
 function blocksPerRow(){
@@ -325,6 +439,27 @@ function blockOct(d, every){
     (every ? "every voice" : LANE_NAMES[blane]) + " · " +
     modWords(blane, blockMod(bsel, blane)));
 }
+/* a semitone at a time: the whole voice (tr), or only its marked notes
+   (mtr). The chord lane has no marks, so it is moved whole either way. */
+function blockTr(d, marked){
+  if (marked && blane === CHORD_LANE){ say("a chord carries no mark — T and G move the chords"); return; }
+  if (marked && !anyMarked(blane)){
+    say("the " + LANE_NAMES[blane] + " has no marked notes — F in the roll marks the one under the cursor");
+    return;
+  }
+  var f = marked ? "mtr" : "tr", m = blockLane(bsel, blane);
+  var n = Math.max(-BLOCK_TR, Math.min(BLOCK_TR, (m[f] || 0) + d));
+  if (n) m[f] = n; else delete m[f];
+  tidyLane(bsel, blane);
+  blockChanged("block " + (bsel + 1) + " · " + LANE_NAMES[blane] + " · " +
+    modWords(blane, blockMod(bsel, blane)));
+}
+function anyMarked(v){
+  var s = docSteps(doc, v), i;
+  if (!s) return false;
+  for (i = 0; i < s.length; i++) if (markedAt(doc, v, i)) return true;
+  return false;
+}
 /* along the rack's instruments for this voice, and back round to "whatever
    the voice is playing anyway", which is the one that is not written down */
 function blockSeat(d){
@@ -349,7 +484,7 @@ function blockTacet(){
 function blockPlain(every){
   var bl = docBlocks(doc)[bsel], v;
   if (!bl) return;
-  if (every) bl.lanes = [null, null, null];
+  if (every){ bl.lanes = [null, null, null]; delete bl.floor; }
   else { blockLane(bsel, blane); bl.lanes[blane] = null; }
   blockChanged("block " + (bsel + 1) + " · " +
     (every ? "every voice" : LANE_NAMES[blane]) + " · as written");

@@ -50,7 +50,9 @@ document.addEventListener("keydown", function(e){
      F4 puts the strip up under the drawing and takes it down again. While it
      is up the left hand is on WASD and nothing writes notes: A and D walk the
      blocks, W and S the voices, and the keys around them change what this
-     block does to this voice — Q and E the octave, R and F the instrument, X
+     block does to this voice — Q and E the octave, T and G a semitone for
+     the whole voice, Y and H a semitone for its marked notes only, R and F
+     the instrument, X
      tacet, Z back to as written, C a copy. Shift widens a change to every
      voice of the block, and makes A and D carry the block instead of walking.
      The strip says all of this itself, under the blocks. */
@@ -72,6 +74,12 @@ document.addEventListener("keydown", function(e){
       case "KeyE":       blockOct(1, sh);  return;
       case "KeyR":       blockSeat(1);  return;
       case "KeyF":       blockSeat(-1); return;
+      case "KeyT":       blockTr(1, false);  return;
+      case "KeyG":       blockTr(-1, false); return;
+      case "KeyY":       blockTr(1, true);   return;
+      case "KeyH":       blockTr(-1, true);  return;
+      case "KeyU":       blockFloorStep(1);  return;
+      case "KeyJ":       blockFloorStep(-1); return;
       case "KeyX":       blockTacet();  return;
       case "KeyZ":       blockPlain(sh); return;
       case "KeyC":       blockCopy();   return;
@@ -226,6 +234,12 @@ document.addEventListener("keydown", function(e){
     /* beside it by position: the names on the drawing, away and back */
     case "KeyK":
       e.preventDefault(); toggleNames(); return;
+    /* F, a home-row key no note lives on: the mark — on or off the note
+       under the cursor. A marked note is floor-relative: it moves with the
+       blocks' floor (and their marked transposition); the rest stay home.
+       Shift is the whole voice, every note of it, on or off. */
+    case "KeyF":
+      e.preventDefault(); toggleMark(e.shiftKey); return;
     /* the two keys past the end of the upper row: solo, then mute, both on
        the voice in hand. The solo test wants one key, not a menu.
 

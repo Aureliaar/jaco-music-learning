@@ -737,6 +737,7 @@ function rollLayout(){
         b.classList.toggle("back", v !== voice);
         b.classList.toggle("mirror", bound);
         b.classList.toggle("outside", i >= doc.loop);
+        b.classList.toggle("marked", markedAt(doc, v, i));
         /* the judgement's mark, the drawing's way of saying it */
         b.classList.toggle("rang", echoMark(v, i) === "rang");
         b.classList.toggle("astray", echoMark(v, i) === "astray");
@@ -986,7 +987,8 @@ function renderNotes(){
          never draw the call for anybody */
       var rang = echoMark(v, i);
       if (rang) bound += " " + rang;
-      if (n){ tx.nodeValue = display(n); el.className = "note" + back + bound; }
+      if (n){ tx.nodeValue = display(n); el.className = "note" + back + bound +
+                (markedAt(doc, v, i) ? " marked" : ""); }
       else if (snd[i] >= 0){
         /* the tail of a held note: no writing at all, only the stroke,
            with its foot on the last step the note is still sounding */

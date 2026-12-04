@@ -161,6 +161,17 @@ var LOCK_KINDS = "prl";
    for a lane's seals without first asking which lane it is. */
 var LANE_LOCK = VOICE_LOCK.concat([null]);
 
+/* ---- the mark ----
+   A note can be marked as "the part that moves": in a riff whose opening
+   notes follow the bass while the rest of it stays put, the opening notes
+   are marked. A mark changes nothing about the note and guards nothing (it
+   is not a seal); it says only which notes a block's marked transposition
+   reaches (js/blocks.js, mtr). It rides the note the way a seal does, so a
+   note carried elsewhere carries its mark, and a mark with no note under
+   it is no mark. The chord lane marks nothing. Written only where some note
+   wears one. */
+var VOICE_MARK = ["mark", "bassmark"];
+
 /* ---- the mirrored span ----
    A quest may want to say that these eight steps and those eight steps are
    the same music — a reprise — or that the bass repeats on fours. Written by
@@ -357,6 +368,19 @@ function vlock(v){
 function docLock(d, v){
   var a = d && d[LANE_LOCK[v || 0]];
   return Array.isArray(a) ? a : null;
+}
+/* the marks beside one voice, made on first touch as the seals are; the
+   chord lane gets a fresh page of nothing, so the readers need not ask */
+function vmark(v){
+  var f = VOICE_MARK[v || 0], n = pageLen();
+  if (!f) return fit([], n, null);
+  if (!Array.isArray(doc[f]) || doc[f].length !== n) doc[f] = fit(doc[f], n, null);
+  return doc[f];
+}
+/* is the note struck at this step a marked one */
+function markedAt(d, v, i){
+  var s = docSteps(d, v), f = VOICE_MARK[v || 0], a = f && d ? d[f] : null;
+  return !!(s && s[i] && Array.isArray(a) && a[i]);
 }
 /* what the note at a step wears: the letters, or "" for a free note and for
    a step with nothing on it — a seal without a note under it is not a seal */
@@ -721,6 +745,14 @@ function readLocks(a, steps, N){
   }
   return out;
 }
+/* the marks, read as permissively as the seals: anything truthy over a note
+   is a mark, everything else is none */
+function readMarks(a, steps, N){
+  var out = [], i;
+  N = N || STEPS;
+  for (i = 0; i < N; i++) out.push((Array.isArray(a) && a[i] && steps[i]) ? 1 : null);
+  return out;
+}
 /* nothing is sealed here: the array says only what the absence of it says */
 function allFree(a){
   if (!Array.isArray(a)) return true;
@@ -808,6 +840,7 @@ function docOut(d){
   for (k in d) if (Object.prototype.hasOwnProperty.call(d, k)) out[k] = d[k];
   for (v = 0; v < LANES; v++) if (allPlain(out[LANE_HOLD[v]])) delete out[LANE_HOLD[v]];
   for (v = 0; v < VOICES; v++) if (allFree(out[VOICE_LOCK[v]])) delete out[VOICE_LOCK[v]];
+  for (v = 0; v < VOICES; v++) if (allFree(out[VOICE_MARK[v]])) delete out[VOICE_MARK[v]];
   /* the chord lane is written only where there is one, and the third flag of
      each pair only where it is set: a page with no chords on it leaves here
      byte for byte the page it always was */
@@ -883,6 +916,8 @@ function validate(obj){
            basshold: readHolds(obj.basshold, bass, N),
            lock: readLocks(obj.lock, steps, N),
            basslock: readLocks(obj.basslock, bass, N),
+           mark: readMarks(obj.mark, steps, N),
+           bassmark: readMarks(obj.bassmark, bass, N),
            tones: readTones(obj.tones),
            mirrors: readMirrors(obj[MIRROR_FIELD], N),
            mute: readMutes(obj.mute, obj.solo) };

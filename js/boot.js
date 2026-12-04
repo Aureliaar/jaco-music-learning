@@ -34,6 +34,8 @@ if (activeQuest())
   activeTab = questGroup(activeQuest());
 else if (savedTab !== null && savedTab !== "" && !isNaN(parseInt(savedTab, 10)))
   activeTab = parseInt(savedTab, 10);
+else if (savedTab)
+  activeTab = savedTab;              /* a side chapter's tab is its name */
 else
   activeTab = newestLesson();
 currentTab();                        /* and fall to the first if it is gone */
