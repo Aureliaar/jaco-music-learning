@@ -317,6 +317,8 @@ public:
         const auto url = commandLine.unquoted().trim();
         if (url.startsWithIgnoreCase ("http"))
             window->navigate (url);
+        /* the Court's DAW widget clicked while Folio is open: bring it back, minimised or not */
+        if (window->isMinimised()) window->setMinimised (false);
         window->toFront (true);
     }
 
