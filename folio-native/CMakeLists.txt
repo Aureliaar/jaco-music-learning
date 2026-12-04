@@ -9,6 +9,8 @@ set(JUCE_WEBVIEW2_PACKAGE_LOCATION "${CMAKE_CURRENT_SOURCE_DIR}/deps" CACHE PATH
 juce_add_gui_app(FolioNative
     PRODUCT_NAME "Folio"
     COMPANY_NAME "Folio"
+    ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/icon.png"
+    ICON_SMALL "${CMAKE_CURRENT_SOURCE_DIR}/icon.png"
     NEEDS_WEBVIEW2 TRUE)
 
 target_sources(FolioNative PRIVATE Source/Main.cpp Source/Rack.cpp)

@@ -7,6 +7,65 @@
 
 using namespace juce;
 
+#if JUCE_WINDOWS
+ extern "C" __declspec(dllimport) long __stdcall DwmSetWindowAttribute (void*, unsigned long, const void*, unsigned long);
+ #pragma comment (lib, "dwmapi.lib")
+#endif
+
+/* The page's own colours (folio.css --ground, --ink): the window's header wears them too (the user 04/12: "folio
+   really shouldn't open as generic icon and have the ugly header"). */
+static const Colour ground (0xffeae0cc), ink (0xff3b2f1e);
+
+/* Windows 11 draws the title bar in the page's paper and ink (older Windows ignores it and keeps its own). */
+static void paperCaption (Component& window)
+{
+   #if JUCE_WINDOWS
+    if (auto* peer = window.getPeer())
+    {
+        const auto ref = [] (Colour c) { return (unsigned long) c.getRed() | ((unsigned long) c.getGreen() << 8) | ((unsigned long) c.getBlue() << 16); };
+        const unsigned long caption = ref (ground), text = ref (ink), border = ref (ground.darker (0.15f));
+        DwmSetWindowAttribute (peer->getNativeHandle(), 35 /* DWMWA_CAPTION_COLOR */, &caption, sizeof caption);
+        DwmSetWindowAttribute (peer->getNativeHandle(), 36 /* DWMWA_TEXT_COLOR */, &text, sizeof text);
+        DwmSetWindowAttribute (peer->getNativeHandle(), 34 /* DWMWA_BORDER_COLOR */, &border, sizeof border);
+    }
+   #else
+    ignoreUnused (window);
+   #endif
+}
+
+/* The Rack menu as part of the page: paper, a hairline under it, its name in letterspaced small caps. */
+struct PaperLook : public LookAndFeel_V4
+{
+    PaperLook()
+    {
+        setColour (PopupMenu::backgroundColourId, ground.brighter (0.03f));
+        setColour (PopupMenu::textColourId, ink);
+        setColour (PopupMenu::headerTextColourId, ink);
+        setColour (PopupMenu::highlightedBackgroundColourId, ground.darker (0.08f));
+        setColour (PopupMenu::highlightedTextColourId, ink);
+        setColour (ResizableWindow::backgroundColourId, ground);
+    }
+    Font serif (float h) const { return Font (FontOptions ("Palatino Linotype", h, Font::plain)); }
+    Font getMenuBarFont (MenuBarComponent&, int, const String&) override { return serif (14.0f); }
+    Font getPopupMenuFont() override { return serif (15.0f); }
+    int getMenuBarItemWidth (MenuBarComponent&, int, const String& text) override
+    {
+        return GlyphArrangement::getStringWidthInt (serif (12.0f).withExtraKerningFactor (0.18f), text.toUpperCase()) + 28;
+    }
+    void drawMenuBarBackground (Graphics& g, int w, int h, bool, MenuBarComponent&) override
+    {
+        g.fillAll (ground);
+        g.setColour (ink.withAlpha (0.12f));
+        g.fillRect (0, h - 1, w, 1);
+    }
+    void drawMenuBarItem (Graphics& g, int w, int h, int, const String& text, bool over, bool open, bool, MenuBarComponent&) override
+    {
+        g.setColour (ink.withAlpha (open || over ? 0.9f : 0.5f));
+        g.setFont (serif (12.0f).withExtraKerningFactor (0.18f));
+        g.drawFittedText (text.toUpperCase(), 0, 0, w, h, Justification::centred, 1);
+    }
+};
+
 static File appData()
 {
     return File::getSpecialLocation (File::userApplicationDataDirectory).getChildFile ("Folio Native");
@@ -142,7 +201,7 @@ private:
             .withWinWebView2Options (Options::WinWebView2{}
                                          .withUserDataFolder (appData().getChildFile ("WebView2"))
                                          .withStatusBarDisabled()
-                                         .withBackgroundColour (Colour (0xffefe6d2)))
+                                         .withBackgroundColour (Colour (0xffeae0cc)))
             .withNativeIntegrationEnabled()
             .withEventListener ("folioMidi", [&rack] (var message)
             {
@@ -163,10 +222,11 @@ class MainWindow : public DocumentWindow, private MenuBarModel, private Timer
 {
 public:
     MainWindow (Rack& r, const String& url)
-        : DocumentWindow ("Folio", Colour (0xffefe6d2), DocumentWindow::allButtons), rack (r)
+        : DocumentWindow ("Folio", Colour (0xffeae0cc), DocumentWindow::allButtons), rack (r)
     {
         setUsingNativeTitleBar (true);
-        setMenuBar (this);
+        setLookAndFeel (&look);
+        setMenuBar (this, 26);
         view = new FolioView (rack, url);
         setContentOwned (view, false);
         setResizable (true, false);
@@ -177,6 +237,7 @@ public:
            frame. A page that never answers still shows the window after a few seconds. */
         setAlpha (0.0f);
         setVisible (true);
+        paperCaption (*this);
         view->onFirstPage = [this] { fadeIn(); };
         Timer::callAfterDelay (6000, [safe = Component::SafePointer<MainWindow> (this)] { if (safe != nullptr) safe->fadeIn(); });
     }
@@ -202,6 +263,7 @@ public:
         appData().getChildFile ("window.txt").replaceWithText (getWindowStateAsString());
         editors.clear();
         setMenuBar (nullptr);
+        setLookAndFeel (nullptr);
     }
 
     void closeButtonPressed() override { JUCEApplication::getInstance()->systemRequestedQuit(); }
@@ -266,6 +328,7 @@ private:
         }
     }
 
+    PaperLook look;
     Rack& rack;
     FolioView* view = nullptr;
     uint32 fadeStart = 0;
